@@ -78,6 +78,93 @@
       font-weight: 400;
     }
 
+    /* Live price bar */
+    .live-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      min-height: 24px;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #555;
+      flex-shrink: 0;
+    }
+
+    .live-dot.active { background: #4ade80; animation: pulse 2s infinite; }
+    .live-dot.custom { background: #FFD700; }
+    .live-dot.error  { background: #f87171; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .live-text {
+      color: #888;
+    }
+
+    .live-text.active { color: #4ade80; }
+    .live-text.custom { color: #FFD700; }
+    .live-text.error  { color: #f87171; }
+
+    .fetch-btn {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #aaa;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .fetch-btn:hover {
+      background: #2a2a2a;
+      color: #FFD700;
+      border-color: #FFD700;
+    }
+
+    .fetch-btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .spot-input-row {
+      position: relative;
+    }
+
+    .custom-tag {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #FFD700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .custom-tag.visible { opacity: 1; }
+
+    /* Offer slider */
     .offer-row {
       display: flex;
       align-items: center;
@@ -105,6 +192,7 @@
       cursor: pointer;
     }
 
+    /* Results */
     .results-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -120,9 +208,7 @@
       transition: border-color 0.2s;
     }
 
-    .karat-card:hover {
-      border-color: #FFD700;
-    }
+    .karat-card:hover { border-color: #FFD700; }
 
     .karat-label {
       font-size: 0.7rem;
@@ -139,18 +225,8 @@
       margin-bottom: 10px;
     }
 
-    .melt-value {
-      font-size: 0.75rem;
-      color: #aaa;
-      margin-bottom: 2px;
-    }
-
-    .melt-amount {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #ccc;
-      margin-bottom: 8px;
-    }
+    .melt-value { font-size: 0.75rem; color: #aaa; margin-bottom: 2px; }
+    .melt-amount { font-size: 1rem; font-weight: 700; color: #ccc; margin-bottom: 8px; }
 
     .offer-divider {
       border-top: 1px solid #2a2a2a;
@@ -179,12 +255,6 @@
       font-size: 0.9rem;
       padding: 20px 0;
     }
-
-    .spot-hint {
-      font-size: 0.7rem;
-      color: #555;
-      margin-top: 4px;
-    }
   </style>
 </head>
 <body>
@@ -197,11 +267,24 @@
       <label>Weight (grams)</label>
       <input type="number" id="weight" placeholder="e.g. 10" min="0" step="0.1" inputmode="decimal" />
     </div>
+
     <div class="input-group">
       <label>Gold Spot Price ($/troy oz)</label>
-      <input type="number" id="spot" placeholder="e.g. 3300" min="0" step="1" inputmode="decimal" />
-      <p class="spot-hint">Google "gold spot price" for current rate</p>
+
+      <div class="live-bar">
+        <div class="live-badge">
+          <div class="live-dot" id="liveDot"></div>
+          <span class="live-text" id="liveText">Fetching live price…</span>
+        </div>
+        <button class="fetch-btn" id="fetchBtn" onclick="fetchLivePrice()">⟳ Refresh</button>
+      </div>
+
+      <div class="spot-input-row">
+        <input type="number" id="spot" placeholder="e.g. 3300" min="0" step="1" inputmode="decimal" />
+        <span class="custom-tag" id="customTag">custom</span>
+      </div>
     </div>
+
     <div class="input-group">
       <div class="offer-row">
         <span class="offer-label">Offer %</span>
@@ -213,7 +296,7 @@
 
   <div class="card">
     <div class="results-grid" id="results">
-      <div class="empty-state" style="grid-column: 1/-1;">Enter weight and spot price above</div>
+      <div class="empty-state" style="grid-column:1/-1;">Enter weight and spot price above</div>
     </div>
   </div>
 
@@ -225,19 +308,80 @@
       { label: '24K', purity: 0.999, purityLabel: '99.9% pure' },
     ];
 
-    const weightInput = document.getElementById('weight');
-    const spotInput = document.getElementById('spot');
+    const weightInput  = document.getElementById('weight');
+    const spotInput    = document.getElementById('spot');
     const offerPctInput = document.getElementById('offerPct');
     const offerPctLabel = document.getElementById('offerPctLabel');
-    const resultsEl = document.getElementById('results');
+    const resultsEl    = document.getElementById('results');
+    const liveDot      = document.getElementById('liveDot');
+    const liveText     = document.getElementById('liveText');
+    const fetchBtn     = document.getElementById('fetchBtn');
+    const customTag    = document.getElementById('customTag');
+
+    let livePrice = null;
 
     function fmt(n) {
       return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function timeAgo(isoStr) {
+      const diff = Math.floor((Date.now() - new Date(isoStr)) / 1000);
+      if (diff < 60) return 'just now';
+      if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+      return Math.floor(diff / 3600) + 'h ago';
+    }
+
+    function setLiveState(state, price, ts) {
+      liveDot.className  = 'live-dot ' + state;
+      liveText.className = 'live-text ' + state;
+      if (state === 'active') {
+        liveText.textContent = fmt(price) + '/oz · ' + timeAgo(ts);
+      } else if (state === 'custom') {
+        liveText.textContent = fmt(livePrice) + '/oz · custom override';
+      } else if (state === 'error') {
+        liveText.textContent = 'Live price unavailable — enter manually';
+      } else {
+        liveText.textContent = 'Fetching live price…';
+      }
+    }
+
+    async function fetchLivePrice() {
+      fetchBtn.disabled = true;
+      liveDot.className  = 'live-dot';
+      liveText.className = 'live-text';
+      liveText.textContent = 'Fetching…';
+
+      try {
+        const res  = await fetch('/api/gold-price');
+        const data = await res.json();
+        if (!data.price) throw new Error('No price');
+        livePrice = data.price;
+        spotInput.value = livePrice;
+        customTag.classList.remove('visible');
+        setLiveState('active', livePrice, data.timestamp);
+        calculate();
+      } catch (e) {
+        setLiveState('error');
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+
+    spotInput.addEventListener('input', () => {
+      const val = parseFloat(spotInput.value);
+      if (livePrice && Math.abs(val - livePrice) > 0.5) {
+        customTag.classList.add('visible');
+        setLiveState('custom', livePrice);
+      } else if (livePrice) {
+        customTag.classList.remove('visible');
+        setLiveState('active', livePrice, new Date().toISOString());
+      }
+      calculate();
+    });
+
     function calculate() {
-      const weight = parseFloat(weightInput.value);
-      const spot = parseFloat(spotInput.value);
+      const weight   = parseFloat(weightInput.value);
+      const spot     = parseFloat(spotInput.value);
       const offerPct = parseInt(offerPctInput.value) / 100;
 
       offerPctLabel.textContent = Math.round(offerPct * 100) + '%';
@@ -251,7 +395,7 @@
       const weightInTroyOz = weight / TROY_OZ;
 
       resultsEl.innerHTML = KARATS.map(k => {
-        const melt = weightInTroyOz * spot * k.purity;
+        const melt  = weightInTroyOz * spot * k.purity;
         const offer = melt * offerPct;
         return `
           <div class="karat-card">
@@ -269,8 +413,10 @@
     }
 
     weightInput.addEventListener('input', calculate);
-    spotInput.addEventListener('input', calculate);
     offerPctInput.addEventListener('input', calculate);
+
+    // Auto-fetch on load
+    fetchLivePrice();
   </script>
 
 </body>

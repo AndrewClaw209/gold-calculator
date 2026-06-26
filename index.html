@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold Scrap Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0a0a0a;
+      color: #f0f0f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+      color: #FFD700;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 16px;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      color: #f0f0f0;
+      font-size: 1.3rem;
+      font-weight: 600;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: #FFD700;
+    }
+
+    input[type="number"]::placeholder {
+      color: #444;
+      font-weight: 400;
+    }
+
+    .offer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .offer-label {
+      font-size: 0.75rem;
+      color: #888;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .offer-pct {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #FFD700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #FFD700;
+      cursor: pointer;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .karat-card {
+      background: #0a0a0a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+
+    .karat-card:hover {
+      border-color: #FFD700;
+    }
+
+    .karat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .karat-purity {
+      font-size: 0.65rem;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .melt-value {
+      font-size: 0.75rem;
+      color: #aaa;
+      margin-bottom: 2px;
+    }
+
+    .melt-amount {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ccc;
+      margin-bottom: 8px;
+    }
+
+    .offer-divider {
+      border-top: 1px solid #2a2a2a;
+      padding-top: 8px;
+      margin-top: 2px;
+    }
+
+    .offer-value-label {
+      font-size: 0.7rem;
+      color: #FFD700;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .offer-amount {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #FFD700;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #444;
+      font-size: 0.9rem;
+      padding: 20px 0;
+    }
+
+    .spot-hint {
+      font-size: 0.7rem;
+      color: #555;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🪙 Gold Scrap Calculator</h1>
+  <p class="subtitle">Enter weight + spot price → see your offer</p>
+
+  <div class="card">
+    <div class="input-group">
+      <label>Weight (grams)</label>
+      <input type="number" id="weight" placeholder="e.g. 10" min="0" step="0.1" inputmode="decimal" />
+    </div>
+    <div class="input-group">
+      <label>Gold Spot Price ($/troy oz)</label>
+      <input type="number" id="spot" placeholder="e.g. 3300" min="0" step="1" inputmode="decimal" />
+      <p class="spot-hint">Google "gold spot price" for current rate</p>
+    </div>
+    <div class="input-group">
+      <div class="offer-row">
+        <span class="offer-label">Offer %</span>
+        <span class="offer-pct" id="offerPctLabel">65%</span>
+      </div>
+      <input type="range" id="offerPct" min="50" max="85" value="65" step="1" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="results-grid" id="results">
+      <div class="empty-state" style="grid-column: 1/-1;">Enter weight and spot price above</div>
+    </div>
+  </div>
+
+  <script>
+    const KARATS = [
+      { label: '10K', purity: 0.417, purityLabel: '41.7% pure' },
+      { label: '14K', purity: 0.583, purityLabel: '58.3% pure' },
+      { label: '18K', purity: 0.750, purityLabel: '75.0% pure' },
+      { label: '24K', purity: 0.999, purityLabel: '99.9% pure' },
+    ];
+
+    const weightInput = document.getElementById('weight');
+    const spotInput = document.getElementById('spot');
+    const offerPctInput = document.getElementById('offerPct');
+    const offerPctLabel = document.getElementById('offerPctLabel');
+    const resultsEl = document.getElementById('results');
+
+    function fmt(n) {
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function calculate() {
+      const weight = parseFloat(weightInput.value);
+      const spot = parseFloat(spotInput.value);
+      const offerPct = parseInt(offerPctInput.value) / 100;
+
+      offerPctLabel.textContent = Math.round(offerPct * 100) + '%';
+
+      if (!weight || !spot || weight <= 0 || spot <= 0) {
+        resultsEl.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Enter weight and spot price above</div>';
+        return;
+      }
+
+      const TROY_OZ = 31.1034768;
+      const weightInTroyOz = weight / TROY_OZ;
+
+      resultsEl.innerHTML = KARATS.map(k => {
+        const melt = weightInTroyOz * spot * k.purity;
+        const offer = melt * offerPct;
+        return `
+          <div class="karat-card">
+            <div class="karat-label">${k.label}</div>
+            <div class="karat-purity">${k.purityLabel}</div>
+            <div class="melt-value">Melt value</div>
+            <div class="melt-amount">${fmt(melt)}</div>
+            <div class="offer-divider">
+              <div class="offer-value-label">Your offer</div>
+              <div class="offer-amount">${fmt(offer)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    weightInput.addEventListener('input', calculate);
+    spotInput.addEventListener('input', calculate);
+    offerPctInput.addEventListener('input', calculate);
+  </script>
+
+</body>
+</html>
